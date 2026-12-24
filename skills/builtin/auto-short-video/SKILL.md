@@ -24,6 +24,7 @@ layer: produce
 ## 执行步骤（按需裁剪，缺 API key 的环节自动降级或询问）
 
 1. **写脚本分镜**：用 [video-script](../video-script/SKILL.md) 把主题写成口播文案，拆成 N 句（每句一个分镜），每句配一个画面描述。
+   **口播自然度门（必经，在TTS之前）**：按 [口播自然度检查](../video-script/references/oral-naturalness.md) 逐项审纯口播文本。默认禁用“关注我/评论区聊聊/下期见/有新进展我接着说”等模板CTA与空预告；结尾优先用内容收束，CTA只能是用户明确要求或确有下一期时的例外。命中套话要整段重写，不能只换同义词；读一遍不拗口再交给TTS。未过门不得配音或合成。
 
 2. **生成画面**（每个分镜一张图/一段片）：
    - 有图像 API key → [ai-image-gen](../ai-image-gen/SKILL.md) 逐句 text2img（按已确认画幅）
@@ -31,7 +32,7 @@ layer: produce
    - 用户自带素材 → 用 [image-editing](../image-editing/SKILL.md) `pad` 到已确认画幅
    - 都没有 → 按已确认画幅选图卡（竖版用 card-xiaohongshu/poster-hero，横版用 card-quote）再 pad，避免画幅错配。
 
-3. **配音**：[tts-voiceover](../tts-voiceover/SKILL.md) 把文案合成口播（同时出 SRT）。**配了 `VOICE_PROVIDER` 默认走闭源好嗓子**（有情感、像真人），没 key 才退 edge（机械）——想要口播不"生硬"务必配闭源 key。不需要配音才跳过。
+3. **配音**：[tts-voiceover](../tts-voiceover/SKILL.md) 只把已过口播自然度门的文案合成口播（同时出 SRT）。**配了 `VOICE_PROVIDER` 默认走闭源好嗓子**（有情感、像真人），没 key 才退 edge（机械）——想要口播不"生硬"务必配闭源 key。不需要配音才跳过。
 
 4. **字幕**：用 TTS 附带的 SRT，或对配音跑 [auto-subtitle](../auto-subtitle/SKILL.md)；也可让 assemble 用各分镜 caption 自动生成。
    SRT/caption 自动折行保留英文词间空格，避免闭标点落到行首、开标点落到行尾；字体可由 `--sub-font` 选择。有 Fontconfig 和 Pillow 时按所选字体真实度量估宽，否则使用保守估计；不强制两行，也不改变用户提供的 ASS 排版。
@@ -80,8 +81,9 @@ layer: produce
 - **零件可缺**：缺图像/视频/TTS API key 的环节自动降级（图卡兜底 / 跳过配音），不阻断整体，并如实告知用户降级了什么。
 - **先出 Plan**：涉及多个付费 API（生图/生视频/生乐）时，先向用户说明将调用哪些、大致耗时/花费，确认后再跑。
 - **中间产物留档**：分镜图、配音、字幕和 storyboard 都写进 `outputs/主题名/assets/`，方便单独替换后重新合成。
+- **口播先过自然度门**：用户嫌“AI味”时先改结构和句群，不要只把一句套话换成另一句套话；交付自检里写明口播已过门。
 
 ## Profile 感知
 
-- 有 Profile：从 `style.md` 取调性/视觉风格贯穿文案与配图 prompt；`platforms.md` 只用于给出画幅/时长建议，画幅仍须确认；`preferences.md` 红线过滤。
+- 有 Profile：从 `style.md` 取调性/视觉风格贯穿文案与配图 prompt；`platforms.md` 只用于给出画幅/时长建议，画幅仍须确认；`preferences.md` 红线过滤。`style.md` 还是空占位时不要假装学到了个人口吻，先用自然普通话，并向用户要1–3段真实口播当样本。
 - 无 Profile：先确认横版/竖版，再用通用口播风格。
